@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+    echo "stack requires bash 4+. Install: brew install bash" >&2
+    exit 1
+fi
+
+# =============================================================================
+# Resolve symlinks to find the real script location
+# =============================================================================
+
+resolve_path() {
+    local path="$1"
+    while [ -L "$path" ]; do
+        local dir
+        dir="$(cd "$(dirname "$path")" && pwd)"
+        path="$(readlink "$path")"
+        [[ "$path" != /* ]] && path="$dir/$path"
+    done
+    echo "$(cd "$(dirname "$path")" && pwd)"
+}
+
+STACK_BIN="$(resolve_path "$0")"
+STACK_ROOT="$(cd "${STACK_BIN}/.." && pwd)"
+
+source "${STACK_ROOT}/lib/config.sh"
+source "${STACK_ROOT}/lib/common.sh"
+
+# =============================================================================
+# Usage
+# =============================================================================
+
+usage() {
+    cat << EOF
+Usage: stack <command> [args...]
+
+Commands:
+  up [service...]       Start services
+  down [service...]     Stop services
+  restart [service...]  Restart services
+  status                Show dashboard
+  php [version]         Show/switch PHP
+  site <sub> [args]     Manage linked sites
+  log [project]         View Laravel logs
+  mail [sub]            Mailpit management
+  install               Bootstrap system
+  doctor                Health check
+
+Run 'stack <command> --help' for command-specific help.
+EOF
+    exit "${1:-0}"
+}
+
+# =============================================================================
+# Global Flags
+# =============================================================================
+
+QUIET=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)    usage 0 ;;
+        -V|--version) echo "stack ${STACK_VERSION}"; exit 0 ;;
+        -q|--quiet)   QUIET=true; shift ;;
+        -*)           log_error "Unknown option: $1"; usage 1 ;;
+        *)            break ;;
+    esac
+done
+
+[[ $# -lt 1 ]] && { usage 1; }
+
+# =============================================================================
+# Subcommand Dispatch
+# =============================================================================
+
+COMMAND="$1"; shift
+COMMAND_FILE="${STACK_ROOT}/commands/${COMMAND}.sh"
+
+if [[ ! -f "$COMMAND_FILE" ]]; then
+    log_error "Unknown command: ${COMMAND}"
+    echo "Run 'stack --help' for available commands."
+    exit 1
+fi
+
+source "$COMMAND_FILE"

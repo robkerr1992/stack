@@ -1,0 +1,77 @@
+#compdef stack
+
+_stack() {
+    local -a commands
+    commands=(
+        'up:Start services'
+        'down:Stop services'
+        'restart:Restart services'
+        'status:Show dashboard'
+        'php:Show/switch PHP version'
+        'site:Manage linked sites'
+        'log:View Laravel logs'
+        'mail:Mailpit management'
+        'install:Bootstrap system'
+        'doctor:Health check'
+    )
+
+    local -a services
+    services=(mysql postgresql redis mailpit minio dnsmasq php caddy)
+
+    _arguments -C \
+        '(-h --help)'{-h,--help}'[Show help]' \
+        '(-V --version)'{-V,--version}'[Show version]' \
+        '(-q --quiet)'{-q,--quiet}'[Quiet output]' \
+        '1:command:->command' \
+        '*::arg:->args'
+
+    case "$state" in
+        command)
+            _describe 'command' commands
+            ;;
+        args)
+            case "${words[1]}" in
+                up|down|restart)
+                    _describe 'service' services
+                    ;;
+                php)
+                    # Dynamic: installed PHP versions
+                    local -a versions
+                    local brew_prefix="${HOMEBREW_PREFIX:-$(brew --prefix 2>/dev/null || echo /opt/homebrew)}"
+                    versions=(${(f)"$(ls ${brew_prefix}/opt/ 2>/dev/null | grep '^php@' | sed 's/php@//')"})
+                    _describe 'version' versions
+                    ;;
+                site)
+                    local -a site_cmds
+                    site_cmds=('link:Link directory' 'unlink:Remove site' 'list:List sites' 'open:Open in browser')
+                    if (( CURRENT == 2 )); then
+                        _describe 'site command' site_cmds
+                    elif [[ "${words[2]}" == "unlink" || "${words[2]}" == "open" ]]; then
+                        # Dynamic: linked site names
+                        local -a sites
+                        local tld="${STACK_TLD:-test}"
+                        sites=(${(f)"$(ls ~/.config/stack/sites/*.caddy 2>/dev/null | xargs -I{} basename {} .${tld}.caddy 2>/dev/null)"})
+                        _describe 'site' sites
+                    fi
+                    ;;
+                log)
+                    # Dynamic: projects with logs (from linked sites)
+                    local -a projects
+                    for f in ~/.config/stack/sites/*.caddy(N); do
+                        local domain=$(basename "$f" .caddy)
+                        local tld="${STACK_TLD:-test}"
+                        projects+=("${domain%.${tld}}")
+                    done
+                    _describe 'project' projects
+                    ;;
+                mail)
+                    local -a mail_cmds
+                    mail_cmds=('open:Open UI' 'status:Show status' 'env:Print .env config')
+                    _describe 'mail command' mail_cmds
+                    ;;
+            esac
+            ;;
+    esac
+}
+
+_stack "$@"
