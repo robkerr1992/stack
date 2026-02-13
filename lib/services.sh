@@ -22,9 +22,27 @@ fi
 
 # Service names must be valid bash identifier suffixes: [a-z0-9_]
 # dnsmasq: port 0 (uses 53/privileged); install.sh handles sudo start
+#
+# PHP formula detection: Homebrew registers versioned PHP (php@8.4) as a
+# separate service from unversioned "php". We resolve the actual formula by
+# reading the symlink at ${HOMEBREW_PREFIX}/bin/php — no subprocess needed.
+_detect_php_formula() {
+    if [[ -L "${HOMEBREW_PREFIX}/bin/php" ]]; then
+        local target
+        target=$(readlink "${HOMEBREW_PREFIX}/bin/php" 2>/dev/null || true)
+        local formula
+        formula=$(echo "$target" | grep -oE 'php@[0-9]+\.[0-9]+' || true)
+        if [[ -n "$formula" ]]; then
+            echo "$formula"
+            return
+        fi
+    fi
+    echo "php"
+}
+
 SERVICE_DNSMASQ="dnsmasq|0|dnsmasq|true"
 SERVICE_CADDY="caddy|${CADDY_HTTPS_PORT}|Caddy|true"
-SERVICE_PHP="php|0|PHP-FPM|true"
+SERVICE_PHP="$(_detect_php_formula)|0|PHP-FPM|true"
 SERVICE_MYSQL="mysql|3306|MySQL|true"
 SERVICE_REDIS="redis|6379|Redis|true"
 SERVICE_MAILPIT="mailpit|8025|Mailpit|true"
