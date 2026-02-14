@@ -80,6 +80,25 @@ setup() {
     [[ "$status" -ne 0 ]]
 }
 
+# --- PHP formula detection ---
+
+@test "_detect_php_formula returns versioned formula when symlink exists" {
+    # Simulate Homebrew's php symlink: bin/php -> ../Cellar/php@8.4/8.4.18/bin/php
+    mkdir -p "${HOMEBREW_PREFIX}/bin"
+    mkdir -p "${HOMEBREW_PREFIX}/Cellar/php@8.4/8.4.18/bin"
+    touch "${HOMEBREW_PREFIX}/Cellar/php@8.4/8.4.18/bin/php"
+    ln -sf "../Cellar/php@8.4/8.4.18/bin/php" "${HOMEBREW_PREFIX}/bin/php"
+
+    result=$(_detect_php_formula)
+    [[ "$result" == "php@8.4" ]]
+}
+
+@test "_detect_php_formula falls back to 'php' when no symlink" {
+    # No bin/php in sandbox — should fall back
+    result=$(_detect_php_formula)
+    [[ "$result" == "php" ]]
+}
+
 # --- Registry integrity ---
 
 @test "all STACK_SERVICES entries have valid definitions" {

@@ -85,6 +85,15 @@ step "Configuring Caddy..."
 site_rebuild_caddyfile
 log_success "  Root Caddyfile generated"
 
+# Symlink to Homebrew's expected path so the brew-managed plist finds our Caddyfile
+local brew_caddyfile="${HOMEBREW_PREFIX}/etc/Caddyfile"
+if [[ "$(readlink "$brew_caddyfile" 2>/dev/null)" != "$STACK_CADDYFILE" ]]; then
+    ln -sf "$STACK_CADDYFILE" "$brew_caddyfile"
+    log_success "  Symlinked ${brew_caddyfile} -> ${STACK_CADDYFILE}"
+else
+    log_dim "  Caddyfile symlink already configured"
+fi
+
 # 7. Caddy trust (installs local CA — requires sudo)
 step "Installing Caddy local CA..."
 if caddy trust 2>/dev/null; then

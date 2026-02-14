@@ -28,6 +28,13 @@ setup() {
     grep -q "import.*sites/\*.caddy" "$STACK_CADDYFILE"
 }
 
+# --- Caddyfile symlink ---
+
+@test "site_rebuild_caddyfile content includes local_certs directive" {
+    site_rebuild_caddyfile
+    grep -q "local_certs" "$STACK_CADDYFILE"
+}
+
 # --- site_link ---
 
 @test "site_link with Laravel project (has public/) uses public/ as web root" {
