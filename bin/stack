@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# macOS ships bash 3.2. Re-exec under Homebrew bash if available.
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+    for _brew_bash in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        if [[ -x "$_brew_bash" ]]; then
+            exec "$_brew_bash" "$0" "$@"
+        fi
+    done
     echo "stack requires bash 4+. Install: brew install bash" >&2
     exit 1
 fi
+
+# Ensure Homebrew is in PATH (non-interactive shells may lack it)
+for _brew_prefix in /opt/homebrew /usr/local; do
+    if [[ -d "${_brew_prefix}/bin" ]] && [[ ":$PATH:" != *":${_brew_prefix}/bin:"* ]]; then
+        export PATH="${_brew_prefix}/bin:${_brew_prefix}/sbin:$PATH"
+    fi
+done
 
 # =============================================================================
 # Resolve symlinks to find the real script location

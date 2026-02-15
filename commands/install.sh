@@ -76,6 +76,7 @@ dns_configure || failed+=("dns")
 # 5. PHP
 step "Configuring PHP..."
 brew link "php@${PHP_DEFAULT_VERSION}" --force --overwrite &>/dev/null 2>&1 || true
+php_configure_fpm_socket "${PHP_DEFAULT_VERSION}"
 php_update_socket_symlink
 log_success "  PHP $(php_current_version) linked"
 log_success "  FPM socket: ${STACK_FPM_SOCKET}"

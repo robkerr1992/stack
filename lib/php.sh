@@ -45,6 +45,31 @@ php_fpm_socket_path() {
     echo "${HOMEBREW_PREFIX}/var/run/php/php${version}-fpm.sock"
 }
 
+# Configure PHP-FPM to listen on a Unix socket instead of TCP.
+# Homebrew's default is 127.0.0.1:9000, but Caddy's php_fastcgi uses unix sockets.
+# Idempotent: skips if already configured.
+php_configure_fpm_socket() {
+    local version="${1:-$(php_current_version)}"
+    local sock_path
+    sock_path=$(php_fpm_socket_path "$version")
+    local conf="${HOMEBREW_PREFIX}/etc/php/${version}/php-fpm.d/www.conf"
+
+    if [[ ! -f "$conf" ]]; then
+        return 0
+    fi
+
+    # Already using a socket?
+    if grep -q "^listen = .*\.sock" "$conf" 2>/dev/null; then
+        return 0
+    fi
+
+    # Ensure the socket directory exists
+    mkdir -p "$(dirname "$sock_path")"
+
+    # Switch from TCP to Unix socket
+    sed -i '' "s|^listen = 127.0.0.1:9000|listen = ${sock_path}|" "$conf"
+}
+
 # Update the stable symlink to point to the current version's FPM socket.
 # All Caddyfiles reference STACK_FPM_SOCKET instead of a versioned path.
 php_update_socket_symlink() {
@@ -94,8 +119,9 @@ php_switch() {
     # 3. Link the target version
     brew link "php@${target}" --force --overwrite &>/dev/null
 
-    # 4. Update FPM socket symlink
+    # 4. Configure FPM socket and update symlink
     ensure_config_dirs
+    php_configure_fpm_socket "$target"
     php_update_socket_symlink
 
     # 5. Start PHP-FPM for new version
