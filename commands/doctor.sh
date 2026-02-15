@@ -72,7 +72,17 @@ for svc in "${STACK_SERVICES[@]}"; do
     port=$(svc_port "$svc")
     required=$(svc_required "$svc")
 
+    # Check running state: prefer brew services list, but fall back to
+    # process check for root-managed services (dnsmasq) where brew can
+    # report stale user-level state.
+    running=false
     if _brew_services_list | grep -q "^${formula}.*started"; then
+        running=true
+    elif pgrep -x "${formula%%@*}" &>/dev/null; then
+        running=true
+    fi
+
+    if [[ "$running" == true ]]; then
         if [[ "$port" != "0" ]] && ! port_in_use "$port"; then
             check_warn "${svc} started but port ${port} not listening"
         else
@@ -96,13 +106,16 @@ else
     check_fail "No PHP version detected"
 fi
 
-if php -m 2>/dev/null | grep -q "pdo_mysql"; then
+# Use Homebrew's PHP explicitly — Herd or other PHPs in PATH may differ
+_php="${HOMEBREW_PREFIX}/bin/php"
+
+if "$_php" -m 2>/dev/null | grep -q "pdo_mysql"; then
     check_pass "pdo_mysql extension"
 else
     check_fail "pdo_mysql extension missing"
 fi
 
-if php -m 2>/dev/null | grep -q "^redis$"; then
+if "$_php" -m 2>/dev/null | grep -q "^redis$"; then
     check_pass "redis extension"
 else
     check_warn "redis extension missing (pecl install redis)"
