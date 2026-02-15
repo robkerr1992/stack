@@ -108,9 +108,7 @@ fi
 # 8. Start services
 step "Starting services..."
 if [[ "$SKIP_SERVICES" == false ]]; then
-    # dnsmasq needs sudo for port 53
-    sudo brew services start dnsmasq &>/dev/null 2>&1 || failed+=("dnsmasq")
-    for svc in caddy php mysql redis mailpit; do
+    for svc in dnsmasq caddy php mysql redis mailpit; do
         svc_start "$svc" || failed+=("$svc")
     done
 else

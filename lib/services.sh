@@ -146,6 +146,18 @@ resolve_services() {
 # Brew Service Operations
 # =============================================================================
 
+# Run a brew services command, prefixing with sudo for privileged services.
+# dnsmasq binds port 53 (privileged) and must be managed as root.
+_brew_svc() {
+    local name="$1"
+    shift
+    if [[ "$name" == "dnsmasq" ]]; then
+        sudo brew "$@"
+    else
+        brew "$@"
+    fi
+}
+
 # Start a service. Checks for port conflicts first.
 # Returns 0 on success, 1 on failure (for partial-failure collection).
 svc_start() {
@@ -169,7 +181,7 @@ svc_start() {
         return 1
     fi
 
-    brew services start "$formula" &>/dev/null || {
+    _brew_svc "$name" services start "$formula" &>/dev/null || {
         log_error "  Failed to start ${name}"
         return 1
     }
@@ -188,7 +200,7 @@ svc_stop() {
         return 0
     fi
 
-    brew services stop "$formula" &>/dev/null || {
+    _brew_svc "$name" services stop "$formula" &>/dev/null || {
         log_error "  Failed to stop ${name}"
         return 1
     }
@@ -202,7 +214,7 @@ svc_restart() {
     local formula
     formula=$(svc_formula "$name")
 
-    brew services restart "$formula" &>/dev/null || {
+    _brew_svc "$name" services restart "$formula" &>/dev/null || {
         log_error "  Failed to restart ${name}"
         return 1
     }
