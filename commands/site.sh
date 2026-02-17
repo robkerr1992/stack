@@ -1,5 +1,6 @@
 # stack site {link|unlink|list|open}
 
+source "${STACK_ROOT}/lib/services.sh"
 source "${STACK_ROOT}/lib/php.sh"
 source "${STACK_ROOT}/lib/sites.sh"
 source "${STACK_ROOT}/lib/dns.sh"

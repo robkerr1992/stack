@@ -24,13 +24,19 @@ fi
 # Called on every link/unlink to keep it in sync.
 site_rebuild_caddyfile() {
     ensure_config_dirs
+
+    local port_directive=""
+    if [[ "${CADDY_HTTPS_PORT}" != "443" ]]; then
+        port_directive=$'\n'"    https_port ${CADDY_HTTPS_PORT}"
+    fi
+
     cat > "$STACK_CADDYFILE" << EOF
 # Stack CLI — auto-generated Caddyfile
 # Do not edit manually. Managed by 'stack site' commands.
 
 {
     local_certs
-    auto_https disable_redirects
+    auto_https disable_redirects${port_directive}
 }
 
 import ${STACK_SITES_DIR}/*.caddy
@@ -44,9 +50,11 @@ site_generate_caddy() {
     local root_path="$2"
     local domain="${site_name}.${STACK_TLD}"
     local caddy_file="${STACK_SITES_DIR}/${domain}.caddy"
+    local address="${domain}"
+    [[ "${CADDY_HTTPS_PORT}" != "443" ]] && address="${domain}:${CADDY_HTTPS_PORT}"
 
     cat > "$caddy_file" << EOF
-${domain} {
+${address} {
     root * ${root_path}
 
     encode gzip
@@ -154,7 +162,9 @@ site_link() {
     site_rebuild_caddyfile
     caddy_reload
 
-    log_success "Linked: https://${domain} -> ${web_root}"
+    local url="https://${domain}"
+    [[ "${CADDY_HTTPS_PORT}" != "443" ]] && url="https://${domain}:${CADDY_HTTPS_PORT}"
+    log_success "Linked: ${url} -> ${web_root}"
 }
 
 # Unlink a site.
@@ -195,7 +205,9 @@ site_list() {
         domain=$(basename "$caddy_file" .caddy)
         local root
         root=$(grep 'root \*' "$caddy_file" | awk '{print $3}')
-        printf "  %-30s %s\n" "https://${domain}" "${root}"
+        local url="https://${domain}"
+        [[ "${CADDY_HTTPS_PORT}" != "443" ]] && url="https://${domain}:${CADDY_HTTPS_PORT}"
+        printf "  %-30s %s\n" "${url}" "${root}"
     done
 }
 
@@ -214,5 +226,7 @@ site_open() {
         return 1
     fi
 
-    open "https://${domain}"
+    local url="https://${domain}"
+    [[ "${CADDY_HTTPS_PORT}" != "443" ]] && url="https://${domain}:${CADDY_HTTPS_PORT}"
+    open "$url"
 }
