@@ -34,11 +34,14 @@ stack site open myapp        # opens https://myapp.test
 ## Installation
 
 ```bash
+# Clone the repo
+git clone https://github.com/robkerr1992/stack.git ~/.stack
+
 # Symlink the binary into your PATH
-ln -sf ~/dotfiles/stack/bin/stack ~/.local/bin/stack
+ln -sf ~/.stack/bin/stack ~/.local/bin/stack
 
 # Optional: Zsh completions
-echo 'fpath=(~/dotfiles/stack/completions $fpath)' >> ~/.zshrc
+echo 'fpath=(~/.stack/completions $fpath)' >> ~/.zshrc
 ```
 
 ---
@@ -476,7 +479,7 @@ The `completions/_stack` file provides tab completion for all commands with dyna
 Add to your `.zshrc`:
 
 ```bash
-fpath=(~/dotfiles/stack/completions $fpath)
+fpath=(~/.stack/completions $fpath)
 autoload -Uz compinit && compinit
 ```
 

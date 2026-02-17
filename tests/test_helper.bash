@@ -8,7 +8,7 @@
 #   - Stubs for external commands (brew, lsof, php, caddy, sudo, open)
 
 setup_stack() {
-    export STACK_ROOT="/Users/robertkerr/dotfiles/stack"
+    export STACK_ROOT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
     export STACK_CONFIG_DIR="${BATS_TEST_TMPDIR}/config"
     export STACK_SITES_DIR="${STACK_CONFIG_DIR}/sites"
     export STACK_LOGS_DIR="${STACK_CONFIG_DIR}/logs"
