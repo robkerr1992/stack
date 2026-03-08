@@ -50,11 +50,25 @@ mapfile -t targets < <(resolve_services "up" "${services[@]}")
 print_header "Starting services"
 
 failed=()
+warned=()
 for svc in "${targets[@]}"; do
-    svc_start "$svc" || failed+=("$svc")
+    if svc_start "$svc"; then
+        continue
+    fi
+    # Privileged services (dnsmasq) may already be running from a previous
+    # `sudo stack up` or `stack install`. Treat failure as a warning when
+    # the service wasn't explicitly requested — it likely just needs sudo.
+    if [[ ${#services[@]} -eq 0 && "$(svc_port "$svc")" == "0" ]]; then
+        warned+=("$svc")
+    else
+        failed+=("$svc")
+    fi
 done
 
 echo ""
+if [[ ${#warned[@]} -gt 0 ]]; then
+    log_warn "Could not start: ${warned[*]} (may need sudo)"
+fi
 if [[ ${#failed[@]} -gt 0 ]]; then
     log_error "Failed to start: ${failed[*]}"
     exit 1
